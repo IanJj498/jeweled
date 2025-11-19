@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jogo de Gemas - Diamond Quest</title>
+  <style>
+    :root {
+      --bg: #0f1226;
+      --panel: #17182a;
+      --pill: #25263a;
+      --accent: #ffd166;
+      --muted: #9aa0b4;
+      --cell-size: 56px;
+      --gap: 6px;
+      --success: #3bbf7f;
+      --danger: #ff6b6b;
+      --warning: #ffd166;
+      --info: #6bc8ff;
+      --purple: #c78cff;
+      --pink: #ff9de6;
+    }
+    
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, Roboto, 'Helvetica Neue', Arial;
+      background: linear-gradient(180deg, #0f1226 0%, #121224 100%);
+      color: #e8eef8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      overflow: hidden;
+    }
+    
+    .container {
+      width: max-content;
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+    }
+    
+    .ui {
+      background: var(--panel);
+      padding: 18px;
+      border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(2, 6, 23, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 200px;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .ui::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--success), var(--info), var(--purple));
+      z-index: 1;
+    }
+    
+    .pill-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    
+    .pill {
+      background: var(--pill);
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      transition: all 0.2s ease;
+    }
+    
+    .pill:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+    
+    .pill strong { color: var(--accent); font-weight: 700; }
+    
+    .btn {
+      cursor: pointer;
+      border: none;
+      background: linear-gradient(180deg, #3bbf7f, #23965a);
+      color: white;
+      padding: 15px 14px;
+      border-radius: 80px;
+      font-weight: 900;
+      box-shadow: 0 6px 14px rgba(35, 150, 90, 0.18);
+      transition: transform .12s ease, box-shadow .12s ease;
+    }
+    
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(35, 150, 90, 0.3);
+    }
+    
+    .btn:active { transform: translateY(1px); }
+    
+    .meta { font-size: 13px; color: var(--muted); }
+    
+    .board-wrap {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+      padding: 14px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, var(--cell-size));
+      grid-auto-rows: var(--cell-size);
+      gap: var(--gap);
+      padding: 8px;
+      background: linear-gradient(180deg, #101423, #0b0d18);
+      border-radius: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+      position: relative;
+    }
+    
+    .cell {
+      width: var(--cell-size);
+      height: var(--cell-size);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      user-select: none;
+      cursor: grab;
+      transition: transform .18s cubic-bezier(.2, .9, .3, 1), box-shadow .12s ease, opacity .12s;
+      position: relative;
+    }
+    
+    .cell:active { cursor: grabbing; }
+    
+    .gem {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: transparent;
+      font-weight: 800;
+      transform: translateZ(0);
+      box-shadow: 0 6px 12px rgba(2, 6, 20, 0.55), inset 0 -6px 16px rgba(255, 255, 255, 0.03);
+      transition: transform .2s cubic-bezier(.2, .9, .3, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .gem::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+      transform: skewX(-15deg);
+      transition: left 0.5s ease;
+    }
+    
+    .gem:hover::after {
+      left: 150%;
+    }
+    
+    .gem {
+      transition: transform 0.2s ease-in-out;
+      border-radius: 8px;
+      background: linear-gradient(180deg, var(--start-color), var(--end-color));
+    }
+
+    .cell:hover .gem {
+      transform: scale(1.06);
+    }
+
+    .gem.type-0 { --start-color: #cf0b0b; --end-color: #e70808; } 
+    .gem.type-1 { --start-color: #ffd166; --end-color: #ffb020; } 
+    .gem.type-2 { --start-color: #6bf07a; --end-color: #2bb84d; } 
+    .gem.type-3 { --start-color: #031cff; --end-color: #041cf3; } 
+    .gem.type-4 { --start-color: #c78cff; --end-color: #9e5cff; } 
+    .gem.type-5 { --start-color: #ff9de6; --end-color: #ff5bc9; } 
+    .gem.type-6 { --start-color: #01f029; --end-color: #12d800; } 
+    .gem.type-7 { --start-color: #ff6b6b; --end-color: #ff5252; } 
+
+    .cell:focus .gem {
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+    }
+    
+    .selected .gem {
+      outline: 3px solid rgba(255, 255, 255, 0.5);
+      outline-offset: 2px;
+      transform: scale(1.1);
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.3);
+    }
+    
+    .matched { 
+      opacity: 0; 
+      transform: scale(.8); 
+      transition: opacity .25s ease, transform .25s ease; 
+    }
+    
+    .score-flash {
+      position: absolute;
+      top: -26px;
+      right: 6px;
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity .25s, transform .25s;
+      pointer-events: none;
+      z-index: 10;
+      text-shadow: 0 0 5px rgba(255, 209, 102, 0.5);
+    }
+    
+    .score-flash.show { 
+      opacity: 1; 
+      transform: translateY(0); 
+      animation: float-up 1s ease-out forwards;
+    }
+    
+    @keyframes float-up {
+      0% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(-30px); opacity: 0; }
+    }
+    
+    .combo-display {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--accent);
+      text-shadow: 0 0 10px rgba(255, 209, 102, 0.5);
+      z-index: 100;
+      pointer-events: none;
+      transition: transform 0.3s ease;
+    }
+    
+    .combo-display.show {
+      transform: translate(-50%, -50%) scale(1);
+      animation: pulse 0.5s ease;
+    }
+    
+    @keyframes pulse {
+      0% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.2); }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+    
+    .clock {
+      display: flex;
+      justify-content: space-between;
+      background: var(--pill);
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .clock::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--info), var(--success));
+    }
+    
+    .time-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    
+    .time-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1;
+      text-shadow: 0 0 5px rgba(255, 209, 102, 0.3);
+    }
+    
+    .time-label {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    
+    .time-separator {
+      font-size: 18px;
+      color: var(--accent);
+      font-weight: 700;
+      margin: 0 4px;
+      line-height: 1.8;
+    }
+    
+    .timer-container {
+      background: var(--pill);
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .timer-container::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--danger), var(--warning));
+    }
+    
+    .timer-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    
+    .timer-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--danger);
+      text-shadow: 0 0 5px rgba(255, 107, 107, 0.3);
+    }
+    
+    .timer-progress {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    
+    .timer-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--danger), var(--warning));
+      border-radius: 3px;
+      transition: width 1s linear;
+    }
+    
+    .objectives {
+      background: var(--pill);
+      padding: 12px;
+      border-radius: 10px;
+      margin-top: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .objectives::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--success), var(--info));
+    }
+    
+    .objective {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    
+    .objective:last-child { margin-bottom: 0; }
+    
+    .objective-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+    
+    .objective-progress {
+      flex-grow: 1;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    
+    .objective-bar {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .objective-bar::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+      animation: shimmer 2s infinite;
+    }
+    
+    @keyframes shimmer {
+      0% { left: -100%; }
+      100% { left: 100%; }
+    }
+    
+    .game-over {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(15, 18, 38, 0.95);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      border-radius: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      backdrop-filter: blur(5px);
+    }
+    
+    .game-over.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+    
+    .game-over h2 {
+      font-size: 32px;
+      margin-bottom: 16px;
+      color: var(--accent);
+      text-shadow: 0 0 10px rgba(255, 209, 102, 0.5);
+    }
+    
+    .game-over p {
+      font-size: 18px;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+    
+    .game-over .btn {
+      font-size: 16px;
+      padding: 12px 24px;
+    }
+    
+    .footer {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 12px;
+    }
+    
+    .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      min-width: 60px;
+      transition: transform 0.2s ease;
+    }
+    
+    .stat:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.08);
+    }
+    
+    .stat-value {
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 16px;
+    }
+    
+    .stat-label {
+      color: var(--muted);
+      font-size: 10px;
+    }
+    
+    .combo-chain {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 8px 12px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: all 0.3s ease;
+      backdrop-filter: blur(5px);
+    }
+    
+    .combo-chain.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    
+    .level-indicator {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 8px 12px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--info);
+      backdrop-filter: blur(5px);
+    }
+    
+    .special-effect {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+      opacity: 0;
+    }
+    
+    .special-effect.active {
+      animation: flash 0.5s ease;
+    }
+    
+    @keyframes flash {
+      0% { background: rgba(255, 255, 255, 0); }
+      50% { background: rgba(255, 255, 255, 0.1); }
+      100% { background: rgba(255, 255, 255, 0); }
+    }
+    
+    @media (max-width: 720px) {
+      :root { --cell-size: 44px; --gap: 5px; }
+      body { padding: 12px; }
+      .container { flex-direction: column; align-items: center; gap: 12px; }
+      .clock { padding: 10px 12px; }
+      .time-value { font-size: 16px; }
+      .time-label { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="ui" aria-hidden="false">
+      <div class="clock">
+        <div class="time-unit">
+          <div id="horas" class="time-value">00</div>
+          <div class="time-label">HORAS</div>
+        </div>
+        <div class="time-separator">:</div>
+        <div class="time-unit">
+          <div id="minutos" class="time-value">00</div>
+          <div class="time-label">MINUTOS</div>
+        </div>
+        <div class="time-separator">:</div>
+        <div class="time-unit">
+          <div id="segundos" class="time-value">00</div>
+          <div class="time-label">SEGUNDOS</div>
+        </div>
+      </div>
+      
+      <div class="timer-container">
+        <div class="timer-label">TEMPO RESTANTE</div>
+        <div id="timer" class="timer-value">02:00</div>
+        <div class="timer-progress">
+          <div id="timer-bar" class="timer-bar" style="width: 100%"></div>
+        </div>
+      </div>
+      
+      <div class="pill-group" role="status" aria-live="polite">
+        <div class="pill">Pontos: <strong id="score">0</strong></div>
+        <div class="pill">Movimentos: <strong id="moves">30</strong></div>
+        <button id="restart" class="pill btn" aria-label="Reiniciar jogo">🔄 Reiniciar</button>
+      </div>
+      
+      <div class="objectives">
+        <h3 style="margin: 0 0 12px 0; font-size: 14px;">Objetivos</h3>
+        <div class="objective">
+          <div class="objective-icon type-0"></div>
+          <span>Gemas Vermelhas</span>
+          <div class="objective-progress">
+            <div id="objective-0" class="objective-bar" style="width: 0%"></div>
+          </div>
+          <span id="objective-count-0">0/10</span>
+        </div>
+        <div class="objective">
+          <div class="objective-icon type-3"></div>
+          <span>Gemas Azuis</span>
+          <div class="objective-progress">
+            <div id="objective-3" class="objective-bar" style="width: 0%"></div>
+          </div>
+          <span id="objective-count-3">0/15</span>
+        </div>
+      </div>
+      
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-value" id="combos">0</div>
+          <div class="stat-label">Combos</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="special">0</div>
+          <div class="stat-label">Especiais</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="best">0</div>
+          <div class="stat-label">Melhor</div>
+        </div>
+      </div>
+      
+      <div class="meta">Troque peças adjacentes para formar 3 ou mais iguais em linha</div>
+      <div class="footer">Use mouse ou toque. Pressione Reiniciar para começar de novo.</div>
+    </div>
+
+    <div class="board-wrap">
+      <div class="level-indicator">Nível 1</div>
+      <div class="combo-chain" id="combo-chain">Combo: 0x</div>
+      <div id="board" class="board" role="grid" aria-label="Tabuleiro do jogo"></div>
+      <div id="combo-display" class="combo-display">COMBO!</div>
+      <div class="special-effect" id="special-effect"></div>
+      <div id="game-over" class="game-over">
+        <h2>Fim de Jogo!</h2>
+        <p>Sua pontuação: <span id="final-score">0</span></p>
+        <button id="play-again" class="btn">Jogar Novamente</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Função para atualizar o relógio em tempo real
+    function atualizarRelogio() {
+      // Obtém o horário atual de Brasília (UTC-3)
+      const agora = new Date();
+      const offsetBrasilia = -3; // UTC-3 para Brasília
+      const utc = agora.getTime() + (agora.getTimezoneOffset() * 60000);
+      const dataBrasilia = new Date(utc + (3600000 * offsetBrasilia));
+      
+      // Formata horas, minutos e segundos com dois dígitos
+      const horas = dataBrasilia.getHours().toString().padStart(2, '0');
+      const minutos = dataBrasilia.getMinutes().toString().padStart(2, '0');
+      const segundos = dataBrasilia.getSeconds().toString().padStart(2, '0');
+      
+      // Atualiza os elementos HTML
+      document.getElementById('horas').textContent = horas;
+      document.getElementById('minutos').textContent = minutos;
+      document.getElementById('segundos').textContent = segundos;
+    }
+    
+    // Atualiza o relógio imediatamente e a cada segundo
+    atualizarRelogio();
+    setInterval(atualizarRelogio, 1000);
+
+    (() => {
+      const ROWS = 8;
+      const COLS = 8;
+      const TYPES = 8; 
+      const START_MOVES = 30;
+      const START_TIME = 120; // 2 minutos em segundos
+      const boardEl = document.getElementById('board');
+      const scoreEl = document.getElementById('score');
+      const movesEl = document.getElementById('moves');
+      const restartBtn = document.getElementById('restart');
+      const playAgainBtn = document.getElementById('play-again');
+      const gameOverEl = document.getElementById('game-over');
+      const finalScoreEl = document.getElementById('final-score');
+      const comboDisplayEl = document.getElementById('combo-display');
+      const combosEl = document.getElementById('combos');
+      const specialEl = document.getElementById('special');
+      const bestEl = document.getElementById('best');
+      const timerEl = document.getElementById('timer');
+      const timerBarEl = document.getElementById('timer-bar');
+      const comboChainEl = document.getElementById('combo-chain');
+      const specialEffectEl = document.getElementById('special-effect');
+
+      let grid = [];
+      let score = 0;
+      let moves = START_MOVES;
+      let timeLeft = START_TIME;
+      let selectedIndex = null;
+      let animating = false;
+      let comboCount = 0;
+      let specialCount = 0;
+      let bestScore = localStorage.getItem('jeweledBestScore') || 0;
+      let timerInterval;
+      let currentComboChain = 0;
+      let objectives = {
+        0: { target: 10, collected: 0 },
+        3: { target: 15, collected: 0 }  
+      };
+
+      const idx = (r, c) => r * COLS + c;
+      const rc = i => [Math.floor(i / COLS), i % COLS];
+      const inBounds = (r, c) => r >= 0 && c >= 0 && r < ROWS && c < COLS;
+      const randType = () => Math.floor(Math.random() * TYPES);
+
+      const playSound = (type) => {
+        console.log(`Playing sound: ${type}`);
+      };
+
+      function startTimer() {
+        clearInterval(timerInterval);
+        timeLeft = START_TIME;
+        updateTimer();
+        
+        timerInterval = setInterval(() => {
+          timeLeft--;
+          updateTimer();
+          
+          if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            checkGameOver();
+          }
+        }, 1000);
+      }
+
+      function updateTimer() {
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        timerEl.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        
+        const progress = (timeLeft / START_TIME) * 100;
+        timerBarEl.style.width = `${progress}%`;
+        
+        // Muda a cor quando o tempo está acabando
+        if (timeLeft <= 30) {
+          timerEl.style.color = 'var(--danger)';
+          timerBarEl.style.background = 'linear-gradient(90deg, var(--danger), var(--warning))';
+          
+          // Pisca quando faltam 10 segundos
+          if (timeLeft <= 10) {
+            timerEl.style.animation = timeLeft % 2 === 0 ? 'pulse 0.5s ease' : 'none';
+          }
+        } else {
+          timerEl.style.color = 'var(--accent)';
+          timerEl.style.animation = 'none';
+        }
+      }
+
+      function updateComboChain(multiplier) {
+        currentComboChain = multiplier;
+        comboChainEl.textContent = `Combo: ${multiplier}x`;
+        comboChainEl.classList.add('show');
+        
+        // Diferentes cores para diferentes níveis de combo
+        if (multiplier >= 5) {
+          comboChainEl.style.background = 'rgba(255, 107, 107, 0.3)';
+          comboChainEl.style.color = 'var(--danger)';
+        } else if (multiplier >= 3) {
+          comboChainEl.style.background = 'rgba(255, 209, 102, 0.3)';
+          comboChainEl.style.color = 'var(--warning)';
+        } else {
+          comboChainEl.style.background = 'rgba(255, 255, 255, 0.1)';
+          comboChainEl.style.color = 'var(--accent)';
+        }
+        
+        // Esconde após um tempo
+        setTimeout(() => {
+          comboChainEl.classList.remove('show');
+        }, 2000);
+      }
+
+      function triggerSpecialEffect() {
+        specialEffectEl.classList.add('active');
+        setTimeout(() => {
+          specialEffectEl.classList.remove('active');
+        }, 500);
+      }
+
+      function fillInitial() {
+        grid = new Array(ROWS * COLS).fill(null);
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            let t;
+            do {
+              t = randType();
+              grid[idx(r, c)] = t;
+            } while (createsMatchAt(r, c));
+          }
+        }
+      }
+
+      function createsMatchAt(r, c) {
+        const me = grid[idx(r, c)];
+        let count = 1;
+        for (let k = 1; k <= 2; k++) {
+          if (c - k < 0) break;
+          if (grid[idx(r, c - k)] === me) count++; else break;
+        }
+        if (count >= 3) return true;
+        count = 1;
+        for (let k = 1; k <= 2; k++) {
+          if (r - k < 0) break;
+          if (grid[idx(r - k, c)] === me) count++; else break;
+        }
+        return count >= 3;
+      }
+
+      function renderBoard() {
+        boardEl.innerHTML = '';
+        for (let i = 0; i < ROWS * COLS; i++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          cell.setAttribute('role', 'gridcell');
+          cell.setAttribute('data-index', i);
+          cell.setAttribute('tabindex', 0);
+          
+          const gem = document.createElement('div');
+          const gemType = grid[i];
+          gem.className = `gem type-${gemType}`;
+          
+          if (Math.random() < 0.05) { 
+            gem.classList.add('special');
+          }
+          
+          gem.setAttribute('data-type', gemType);
+          cell.appendChild(gem);
+          
+          const flash = document.createElement('div');
+          flash.className = 'score-flash';
+          flash.textContent = '+0';
+          cell.appendChild(flash);
+          
+          cell.addEventListener('pointerdown', onPointerDown);
+          cell.addEventListener('keydown', onKeyDown);
+          boardEl.appendChild(cell);
+        }
+      }
+
+      function onPointerDown(e) {
+        if (animating) return;
+        const cell = e.currentTarget;
+        const i = Number(cell.dataset.index);
+        handleSelect(i);
+      }
+
+      function onKeyDown(e) {
+        if (animating) return;
+        const i = Number(e.currentTarget.dataset.index);
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleSelect(i);
+          return;
+        }
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          e.preventDefault();
+          const [r, c] = rc(i);
+          let nr = r, nc = c;
+          if (e.key === 'ArrowUp') nr--;
+          if (e.key === 'ArrowDown') nr++;
+          if (e.key === 'ArrowLeft') nc--;
+          if (e.key === 'ArrowRight') nc++;
+          if (inBounds(nr, nc)) {
+            attemptSwap(i, idx(nr, nc));
+          }
+        }
+      }
+
+      function handleSelect(i) {
+        if (selectedIndex === null) {
+          selectedIndex = i;
+          highlightSelected();
+          return;
+        }
+        if (selectedIndex === i) {
+          selectedIndex = null;
+          highlightSelected();
+          return;
+        }
+        const [r1, c1] = rc(selectedIndex);
+        const [r2, c2] = rc(i);
+        const dist = Math.abs(r1 - r2) + Math.abs(c1 - c2);
+        if (dist === 1) {
+          attemptSwap(selectedIndex, i);
+        } else {
+          selectedIndex = i;
+          highlightSelected();
+        }
+      }
+
+      function highlightSelected() {
+        const cells = boardEl.querySelectorAll('.cell');
+        cells.forEach(cell => cell.classList.remove('selected'));
+        if (selectedIndex !== null) {
+          const el = boardEl.querySelector(`.cell[data-index="${selectedIndex}"]`);
+          if (el) el.classList.add('selected');
+        }
+      }
+
+      async function attemptSwap(a, b) {
+        if (animating) return;
+        animating = true;
+        selectedIndex = null;
+        highlightSelected();
+        await animateSwap(a, b);
+        swapGrid(a, b);
+        const matches = findAllMatches();
+        if (matches.length === 0) {
+          await delay(180);
+          await animateSwap(a, b);
+          swapGrid(a, b);
+          animating = false;
+          return;
+        }
+        
+        let totalGained = 0;
+        let chainMultiplier = 1;
+        
+        do {
+          const chain = findAllMatches();
+          if (chain.length === 0) break;
+          
+          if (chainMultiplier > 1) {
+            showCombo(chainMultiplier);
+            updateComboChain(chainMultiplier);
+          }
+          
+          const gained = removeMatches(chain, chainMultiplier);
+          totalGained += gained;
+          chainMultiplier++;
+          
+          await animateRemoval(chain);
+          applyGravity();
+          await animateGravity();
+          refillBoard();
+          await animateRefill();
+        } while (findAllMatches().length > 0);
+        
+        
+        if (chainMultiplier > 1) {
+          comboCount++;
+          combosEl.textContent = comboCount;
+          triggerSpecialEffect();
+        }
+        
+        score += totalGained;
+        moves = Math.max(0, moves - 1);
+        updateUI();
+        animating = false;
+        checkGameOver();
+      }
+
+      function swapGrid(a, b) {
+        const tmp = grid[a];
+        grid[a] = grid[b];
+        grid[b] = tmp;
+        const ga = boardEl.querySelector(`.cell[data-index="${a}"] .gem`);
+        const gb = boardEl.querySelector(`.cell[data-index="${b}"] .gem`);
+        if (ga && gb) {
+          const ta = grid[a], tb = grid[b];
+          ga.className = `gem type-${ta}`;
+          ga.setAttribute('data-type', ta);
+          gb.className = `gem type-${tb}`;
+          gb.setAttribute('data-type', tb);
+        }
+      }
+
+      function findAllMatches() {
+        const matched = new Set();
+        
+        for (let r = 0; r < ROWS; r++) {
+          let runType = null, runStart = 0, runLen = 0;
+          for (let c = 0; c <= COLS; c++) {
+            const i = (c < COLS) ? grid[idx(r, c)] : null;
+            if (i === runType) {
+              runLen++;
+            } else {
+              if (runType !== null && runLen >= 3) {
+                for (let k = 0; k < runLen; k++) matched.add(idx(r, runStart + k));
+              }
+              runType = i;
+              runStart = c;
+              runLen = 1;
+            }
+          }
+        }
+        
+        for (let c = 0; c < COLS; c++) {
+          let runType = null, runStart = 0, runLen = 0;
+          for (let r = 0; r <= ROWS; r++) {
+            const i = (r < ROWS) ? grid[idx(r, c)] : null;
+            if (i === runType) {
+              runLen++;
+            } else {
+              if (runType !== null && runLen >= 3) {
+                for (let k = 0; k < runLen; k++) matched.add(idx(runStart + k, c));
+              }
+              runType = i;
+              runStart = r;
+              runLen = 1;
+            }
+          }
+        }
+        
+        return Array.from(matched);
+      }
+
+      function removeMatches(indices, multiplier = 1) {
+        const n = indices.length;
+        
+        indices.forEach(i => {
+          const type = grid[i];
+          if (objectives.hasOwnProperty(type)) {
+            objectives[type].collected++;
+            updateObjective(type);
+          }
+        });
+        
+        indices.forEach(i => grid[i] = null);
+        const basePoints = 10;
+        const gained = Math.round(basePoints * Math.pow(n, 1.15) * multiplier);
+        showScoreFlash(indices, gained);
+        playSound('match');
+        return gained;
+      }
+
+      function animateSwap(a, b) {
+        return new Promise(resolve => {
+          const ca = boardEl.querySelector(`.cell[data-index="${a}"]`);
+          const cb = boardEl.querySelector(`.cell[data-index="${b}"]`);
+          if (!ca || !cb) { resolve(); return; }
+          
+          const ra = ca.getBoundingClientRect();
+          const rb = cb.getBoundingClientRect();
+          const dx = rb.left - ra.left;
+          const dy = rb.top - ra.top;
+          
+          const ga = ca.querySelector('.gem');
+          const gb = cb.querySelector('.gem');
+          
+          const cloneA = ga.cloneNode(true);
+          const cloneB = gb.cloneNode(true);
+          
+          cloneA.style.position = 'fixed';
+          cloneA.style.left = `${ra.left + (ra.width - cloneA.offsetWidth) / 2}px`;
+          cloneA.style.top = `${ra.top + (ra.height - cloneA.offsetHeight) / 2}px`;
+          cloneA.style.zIndex = 9999;
+          
+          cloneB.style.position = 'fixed';
+          cloneB.style.left = `${rb.left + (rb.width - cloneB.offsetWidth) / 2}px`;
+          cloneB.style.top = `${rb.top + (rb.height - cloneB.offsetHeight) / 2}px`;
+          cloneB.style.zIndex = 9999;
+          
+          document.body.appendChild(cloneA);
+          document.body.appendChild(cloneB);
+          
+          ga.style.visibility = 'hidden';
+          gb.style.visibility = 'hidden';
+          
+          requestAnimationFrame(() => {
+            cloneA.style.transition = 'transform .22s cubic-bezier(.2,.9,.3,1)';
+            cloneB.style.transition = 'transform .22s cubic-bezier(.2,.9,.3,1)';
+            cloneA.style.transform = `translate(${dx}px, ${dy}px)`;
+            cloneB.style.transform = `translate(${-dx}px, ${-dy}px)`;
+            
+            setTimeout(() => {
+              ga.style.visibility = '';
+              gb.style.visibility = '';
+              cloneA.remove();
+              cloneB.remove();
+              resolve();
+            }, 240);
+          });
+        });
+      }
+
+      function animateRemoval(indices) {
+        return new Promise(resolve => {
+          indices.forEach(i => {
+            const cell = boardEl.querySelector(`.cell[data-index="${i}"]`);
+            if (cell) {
+              const gem = cell.querySelector('.gem');
+              gem.classList.add('matched');
+              
+              if (gem.classList.contains('special')) {
+                createParticleEffect(cell);
+                specialCount++;
+                specialEl.textContent = specialCount;
+              }
+            }
+          });
+          setTimeout(() => resolve(), 260);
+        });
+      }
+
+      function createParticleEffect(cell) {
+        const rect = cell.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        
+        for (let i = 0; i < 12; i++) {
+          const particle = document.createElement('div');
+          particle.style.position = 'fixed';
+          particle.style.width = '8px';
+          particle.style.height = '8px';
+          particle.style.borderRadius = '50%';
+          particle.style.background = 'radial-gradient(circle, #ffd166, #ffb020)';
+          particle.style.left = `${centerX}px`;
+          particle.style.top = `${centerY}px`;
+          particle.style.zIndex = 999;
+          particle.style.pointerEvents = 'none';
+          
+          document.body.appendChild(particle);
+          
+          const angle = (i / 12) * Math.PI * 2;
+          const distance = 40 + Math.random() * 40;
+          const targetX = centerX + Math.cos(angle) * distance;
+          const targetY = centerY + Math.sin(angle) * distance;
+          
+          particle.animate([
+            { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+            { transform: `translate(${targetX - centerX}px, ${targetY - centerY}px) scale(0)`, opacity: 0 }
+          ], {
+            duration: 600,
+            easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)'
+          }).onfinish = () => particle.remove();
+        }
+      }
+
+      function animateGravity() {
+        return new Promise(resolve => {
+          setTimeout(() => resolve(), 200);
+        });
+      }
+
+      function animateRefill() {
+        return new Promise(resolve => {
+          setTimeout(() => resolve(), 220);
+        });
+      }
+
+      function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+      function applyGravity() {
+        for (let c = 0; c < COLS; c++) {
+          let write = ROWS - 1;
+          for (let r = ROWS - 1; r >= 0; r--) {
+            const i = idx(r, c);
+            if (grid[i] !== null) {
+              if (write !== r) {
+                grid[idx(write, c)] = grid[i];
+                grid[idx(r, c)] = null;
+              }
+              write--;
+            }
+          }
+        }
+        updateDomTypes();
+      }
+
+      function refillBoard() {
+        for (let c = 0; c < COLS; c++) {
+          for (let r = 0; r < ROWS; r++) {
+            const i = idx(r, c);
+            if (grid[i] === null) {
+              grid[i] = randType();
+            }
+          }
+        }
+        updateDomTypes();
+      }
+
+      function updateDomTypes() {
+        for (let i = 0; i < ROWS * COLS; i++) {
+          const gem = boardEl.querySelector(`.cell[data-index="${i}"] .gem`);
+          if (gem) {
+            const t = grid[i];
+            gem.className = `gem type-${t}`;
+            gem.setAttribute('data-type', t);
+            gem.style.opacity = (t === null ? 0 : 1);
+          }
+        }
+      }
+
+      function showScoreFlash(indices, gained) {
+        if (indices.length === 0) return;
+        const target = indices[Math.floor(indices.length / 2)];
+        const cell = boardEl.querySelector(`.cell[data-index="${target}"]`);
+        if (!cell) return;
+        const flash = cell.querySelector('.score-flash');
+        if (!flash) return;
+        flash.textContent = `+${gained}`;
+        flash.classList.add('show');
+        setTimeout(() => flash.classList.remove('show'), 900);
+      }
+
+      function showCombo(multiplier) {
+        comboDisplayEl.textContent = `COMBO x${multiplier}!`;
+        comboDisplayEl.classList.add('show');
+        setTimeout(() => {
+          comboDisplayEl.classList.remove('show');
+        }, 1000);
+      }
+
+      function updateObjective(type) {
+        const objective = objectives[type];
+        const progress = (objective.collected / objective.target) * 100;
+        const bar = document.getElementById(`objective-${type}`);
+        const count = document.getElementById(`objective-count-${type}`);
+        
+        if (bar) bar.style.width = `${Math.min(progress, 100)}%`;
+        if (count) count.textContent = `${objective.collected}/${objective.target}`;
+        
+        if (objective.collected >= objective.target) {
+          bar.style.background = 'var(--success)';
+          count.style.color = 'var(--success)';
+          count.style.fontWeight = 'bold';
+        }
+      }
+
+      function updateUI() {
+        scoreEl.textContent = score;
+        movesEl.textContent = moves;
+        bestEl.textContent = bestScore;
+        
+        if (score > bestScore) {
+          bestScore = score;
+          localStorage.setItem('jeweledBestScore', bestScore);
+          bestEl.textContent = bestScore;
+        }
+      }
+
+      function checkGameOver() {
+        if (moves <= 0 || timeLeft <= 0) {
+          const cells = boardEl.querySelectorAll('.cell');
+          cells.forEach(cell => cell.style.pointerEvents = 'none');
+          clearInterval(timerInterval);
+          
+          finalScoreEl.textContent = score;
+          gameOverEl.classList.add('show');
+        }
+      }
+
+      function resetGame() {
+        score = 0;
+        moves = START_MOVES;
+        selectedIndex = null;
+        animating = false;
+        comboCount = 0;
+        specialCount = 0;
+        currentComboChain = 0;
+        
+        for (const type in objectives) {
+          objectives[type].collected = 0;
+          updateObjective(type);
+        }
+        
+        fillInitial();
+        renderBoard();
+        updateUI();
+        startTimer();
+
+        gameOverEl.classList.remove('show');
+        
+        const cells = boardEl.querySelectorAll('.cell');
+        cells.forEach(cell => cell.style.pointerEvents = '');
+      }
+
+      restartBtn.addEventListener('click', () => {
+        resetGame();
+      });
+
+      playAgainBtn.addEventListener('click', () => {
+        resetGame();
+      });
+
+      fillInitial();
+      renderBoard();
+      updateUI();
+      startTimer();
+
+      window.jeweled = {
+        grid, resetGame, objectives
+      };
+    })();
+  </script>
+</body>
+</html> 

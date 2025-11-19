@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Puzzle Peças Jeweled</title>
+  <link rel="stylesheet" href="puzzlepecas.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Puzzle peças</h1>
+    <div class="info">
+      <div id="clock" class="clock" aria-live="polite"></div>
+
+      <button id="start-button" class="btn">Iniciar jogo</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <aside class="controls">
+      <label>
+        Image URL:
+        <input type="text" id="image-url" value="https://picsum.photos/600" />
+      </label>
+
+      <label>
+        Grid Size:
+        <input type="number" id="grid-size" value="4" min="2" max="10" />
+      </label>
+
+      <label class="debug">
+        Debug Mode:
+        <input type="checkbox" id="debug-toggle" />
+      </label>
+
+      <div class="stats">
+        <div>Movimentos: <span id="moves">0</span></div>
+        <div>Tempo de jogo: <span id="timer">00:00</span></div>
+      </div>
+    </aside>
+
+    <section id="puzzle-area">
+      <div id="puzzle-container" class="puzzle-container" aria-label="Puzzle de imagem"></div>
+    </section>
+  </main>
+
+  <div id="win-overlay" class="win-overlay hidden">
+    <div class="win-card">
+      <h2>Parabéns!</h2>
+      <p>Você completou o puzzle.</p>
+      <p><strong>Movimentos:</strong> <span id="win-moves">0</span></p>
+      <p><strong>Tempo:</strong> <span id="win-time">00:00</span></p>
+      <button id="close-win" class="btn">Jogar novamente</button>
+    </div>
+  </div>
+ 
+   </Script>
+  <script src="puzzlepecas.js"></script>
+</body>
+</html>
